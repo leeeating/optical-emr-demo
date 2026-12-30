@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>明視眼鏡 · 電子病歷 Demo</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='none' stroke='%230e7a6f' stroke-width='4'%3E%3Ccircle cx='10' cy='20' r='7'/%3E%3Ccircle cx='30' cy='20' r='7'/%3E%3Cpath d='M17 19q3-3 6 0'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // 先套主題，避免畫面閃一下
+    document.documentElement.dataset.theme = localStorage.getItem("emr-theme") || "system";
+  </script>
+</head>
+<body>
+  <div class="app">
+    <aside class="side">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 40 20" width="34" height="17"><circle cx="9" cy="10" r="7"/><circle cx="31" cy="10" r="7"/><path d="M16 9 q4 -3 8 0"/></svg>
+        </span>
+        <div><b>明視眼鏡</b><small>電子病歷 Demo</small></div>
+      </div>
+      <nav>
+        <a class="nav-item active" href="#/patients" data-view="patients" aria-current="page">病患名單</a>
+        <span class="nav-item disabled">驗光紀錄 <em>規劃中</em></span>
+        <span class="nav-item disabled">配鏡訂單 <em>規劃中</em></span>
+        <span class="nav-item disabled">回診提醒 <em>規劃中</em></span>
+        <div class="nav-group">設定</div>
+        <a class="nav-item" href="#/products" data-view="products">商品設定</a>
+      </nav>
+      <div class="side-foot">
+        <div class="theme" role="radiogroup" aria-label="主題">
+          <button type="button" data-theme-set="system" role="radio">系統</button>
+          <button type="button" data-theme-set="light" role="radio">淺色</button>
+          <button type="button" data-theme-set="dark" role="radio">深色</button>
+        </div>
+        <button type="button" class="link" id="resetData">重設假資料</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="view" id="view-patients">
+      <header class="top">
+        <div>
+          <h1>病患名單</h1>
+          <p class="sub">以下都是假資料，只存在這個瀏覽器</p>
+        </div>
+        <button type="button" class="btn primary" id="addBtn">＋ 新增病患</button>
+      </header>
+
+      <section class="stats" id="stats" aria-label="統計"></section>
+
+      <section class="toolbar">
+        <input id="q" type="search" placeholder="搜尋姓名、手機、病歷號" autocomplete="off">
+        <select id="tagFilter" aria-label="標籤篩選"><option value="">全部標籤</option></select>
+        <select id="sort" aria-label="排序">
+          <option value="last-desc">最近就診：新到舊</option>
+          <option value="last-asc">最近就診：舊到新</option>
+          <option value="id-asc">病歷號</option>
+          <option value="name-asc">姓名</option>
+        </select>
+        <span class="count" id="count"></span>
+      </section>
+
+      <div class="table-wrap">
+        <table class="list">
+          <thead>
+            <tr>
+              <th class="hide-xs">病歷號</th><th>姓名</th><th>性別／年齡</th>
+              <th class="hide-sm">手機</th><th>最近就診</th><th class="hide-sm">標籤</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden>找不到符合的病患</div>
+      </div>
+      </section>
+
+      <section class="view" id="view-products" hidden>
+        <header class="top">
+          <div>
+            <h1>商品設定</h1>
+            <p class="sub">鏡框、鏡片、隱形眼鏡、保養配件的售價與庫存（假資料）</p>
+          </div>
+          <button type="button" class="btn primary" id="pAddBtn">＋ 新增商品</button>
+        </header>
+
+        <section class="stats" id="pStats" aria-label="商品統計"></section>
+
+        <div class="seg" id="pCats" role="tablist" aria-label="商品類別"></div>
+
+        <section class="toolbar">
+          <input id="pq" type="search" placeholder="搜尋品名、品牌、商品編號" autocomplete="off">
+          <select id="pStatus" aria-label="狀態篩選">
+            <option value="">全部狀態</option>
+            <option value="on">上架中</option>
+            <option value="off">停售</option>
+            <option value="low">庫存不足</option>
+          </select>
+          <span class="count" id="pCount"></span>
+        </section>
+
+        <div class="table-wrap">
+          <table class="list">
+            <thead>
+              <tr>
+                <th class="hide-xs">商品編號</th><th>品名</th><th class="hide-sm">類別</th><th class="hide-sm">品牌</th>
+                <th class="num">售價</th><th class="num">庫存</th><th>上架</th>
+              </tr>
+            </thead>
+            <tbody id="pRows"></tbody>
+          </table>
+          <div class="empty" id="pEmpty" hidden>找不到符合的商品</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="dName">
+    <header class="d-head">
+      <div>
+        <div class="pid" id="dId"></div>
+        <h2 id="dName"></h2>
+        <div class="d-meta" id="dMeta"></div>
+      </div>
+      <button type="button" class="icon-btn" id="dClose" aria-label="關閉">✕</button>
+    </header>
+    <div class="d-body" id="dBody"></div>
+    <footer class="d-foot">
+      <button type="button" class="btn" id="dEdit">編輯資料</button>
+    </footer>
+  </aside>
+
+  <dialog id="formDlg">
+    <form id="form" method="dialog" novalidate>
+      <h2 id="formTitle">新增病患</h2>
+      <div class="grid">
+        <label><span>姓名 <b>*</b></span><input name="name" required maxlength="20"></label>
+        <label>性別<select name="sex"><option>女</option><option>男</option><option>其他</option></select></label>
+        <label><span>生日 <b>*</b></span><input name="birth" type="date" required></label>
+        <label><span>手機 <b>*</b></span><input name="phone" inputmode="tel" placeholder="0912-345-678" required></label>
+        <label class="span2">Email<input name="email" type="email" placeholder="name@example.com"></label>
+        <label class="span2">地址<input name="address" maxlength="80"></label>
+        <fieldset class="span2"><legend>標籤</legend><div class="tag-picks" id="tagPicks"></div></fieldset>
+        <label class="span2">備註<textarea name="note" rows="2" maxlength="200"></textarea></label>
+      </div>
+      <p class="err" id="formErr" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="btn" id="formCancel">取消</button>
+        <button type="submit" class="btn primary">儲存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="pDlg">
+    <form id="pForm" novalidate>
+      <h2 id="pFormTitle">新增商品</h2>
+      <div class="grid">
+        <label class="span2"><span>品名 <b>*</b></span><input name="name" required maxlength="40"></label>
+        <label>類別<select name="cat" id="pCatSel"></select></label>
+        <label>品牌<input name="brand" maxlength="20"></label>
+        <label class="span2">規格<input name="spec" maxlength="60"></label>
+        <label><span>售價（元） <b>*</b></span><input name="price" type="number" min="0" step="10" inputmode="numeric" required></label>
+        <label>成本（元）<input name="cost" type="number" min="0" step="10" inputmode="numeric"></label>
+        <label><span>庫存 <b>*</b></span><input name="stock" type="number" min="0" step="1" inputmode="numeric" required></label>
+        <label>安全庫存<input name="safety" type="number" min="0" step="1" inputmode="numeric"></label>
+        <p class="span2 margin" id="pMargin"></p>
+        <label class="span2 check"><input type="checkbox" name="active"> 上架販售</label>
+      </div>
+      <p class="err" id="pFormErr" role="alert"></p>
+      <div class="actions">
+        <button type="button" class="btn" id="pCancel">取消</button>
+        <button type="submit" class="btn primary">儲存</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="products-data.js"></script>
+  <script src="app.js"></script>
+  <script src="products.js"></script>
+</body>
+</html>
